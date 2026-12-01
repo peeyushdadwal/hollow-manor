@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HOLLOW MANOR</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--blood:#8e0f0f;--bone:#d9d2c3;--ink:#050507}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--bone);font-family:Georgia,'Times New Roman',serif;user-select:none}
+  canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+  canvas#scare{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;text-align:center;padding:24px}
+  .hidden{display:none!important}
+  #lobby{background:radial-gradient(ellipse at 50% 40%,#1a0a0a 0%,#050507 70%)}
+  h1{font-size:clamp(40px,9vw,96px);letter-spacing:.18em;font-weight:400;color:#b11414;text-shadow:0 0 24px #5a0000,0 0 2px #000;animation:flick 5s infinite}
+  h1 small{display:block;font-size:.22em;letter-spacing:.7em;color:#8a8171;margin-top:6px;text-shadow:none}
+  @keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.35}94%{opacity:1}96%{opacity:.5}97%{opacity:1}}
+  .panel{margin-top:28px;width:min(440px,92vw);background:rgba(10,8,8,.82);border:1px solid #3a1414;padding:22px;box-shadow:0 0 60px #000,inset 0 0 40px #1a0505}
+  input{width:100%;padding:11px 12px;margin:6px 0;background:#0b0909;border:1px solid #442020;color:var(--bone);font:inherit;font-size:17px;letter-spacing:.08em;outline:none}
+  input:focus{border-color:#a01818}
+  button{cursor:pointer;font:inherit;font-size:17px;letter-spacing:.2em;text-transform:uppercase;padding:12px 18px;margin:6px 4px 0;background:#2a0808;color:var(--bone);border:1px solid #6a1616;transition:.15s}
+  button:hover{background:#6a1010;box-shadow:0 0 18px #7a0f0f}
+  button:disabled{opacity:.4;pointer-events:none}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #plist{list-style:none;margin:10px 0;text-align:left}
+  #plist li{padding:6px 4px;border-bottom:1px solid #2a1414;display:flex;align-items:center;gap:10px;font-size:18px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+  #roomcode{font-size:34px;letter-spacing:.4em;color:#d33;margin:6px 0}
+  .tiny{font-size:13px;color:#8a8171;line-height:1.6;margin-top:10px;letter-spacing:.04em}
+  .keys{display:grid;grid-template-columns:auto auto;gap:2px 14px;justify-content:center;margin-top:10px;font-size:13px;color:#9a9181}
+  .keys b{color:#d9d2c3;font-weight:400;text-align:right}
+  #hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.55)}
+  #stage{position:absolute;right:18px;top:16px;width:310px;font-size:14px;line-height:1.35;text-shadow:0 1px 3px #000;background:linear-gradient(90deg,transparent,rgba(0,0,0,.55))}
+  #stage .t{letter-spacing:.3em;font-size:11px;color:#8a8171;margin-bottom:4px;text-align:right;padding:6px 6px 0}
+  #stage div.s{padding:4px 8px;border-right:3px solid #3a2a2a;color:#7d7566;text-align:right}
+  #stage div.s.cur{color:#f0e6d0;border-color:#b11414}
+  #stage div.s.done{color:#5d8a5d;border-color:#3d6a3d;text-decoration:line-through}
+  #stage .inv{padding:6px 8px;text-align:right;color:#c9a96a;font-size:13px}
+  #plr{position:absolute;left:16px;top:16px;font-size:14px;text-shadow:0 1px 3px #000}
+  #plr div{margin-bottom:3px;display:flex;align-items:center;gap:8px}
+  #plr .dn{color:#c33}#plr .es{color:#7c7}
+  #prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:19px;letter-spacing:.08em;text-shadow:0 0 8px #000,0 0 3px #000;text-align:center}
+  #prog{position:absolute;left:50%;top:64%;width:220px;height:6px;margin-left:-110px;background:rgba(0,0,0,.6);border:1px solid #555}
+  #prog i{display:block;height:100%;width:0;background:#b11414}
+  #stam{position:absolute;left:16px;bottom:16px;width:170px;height:6px;background:rgba(0,0,0,.55);border:1px solid #444}
+  #stam i{display:block;height:100%;width:100%;background:#c9a96a}
+  #fl{position:absolute;left:16px;bottom:30px;font-size:12px;color:#8a8171;letter-spacing:.2em}
+  #toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);font-size:22px;letter-spacing:.06em;text-align:center;text-shadow:0 0 10px #000,0 0 3px #000;opacity:0;transition:opacity .4s;max-width:80vw}
+  #toast.on{opacity:1}
+  #hit{position:fixed;inset:0;z-index:30;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.0) 100%);opacity:0}
+  #down{position:absolute;left:50%;top:40%;transform:translateX(-50%);text-align:center;font-size:30px;letter-spacing:.2em;color:#c33;text-shadow:0 0 12px #000}
+  #down small{display:block;font-size:14px;color:#c9b8a8;letter-spacing:.1em;margin-top:8px}
+  #click{background:rgba(0,0,0,.72);cursor:pointer}
+  #click h2{font-weight:400;letter-spacing:.3em;font-size:28px;color:#c33}
+  #end{background:rgba(0,0,0,.88)}
+  #end h2{font-size:clamp(34px,7vw,72px);letter-spacing:.2em;font-weight:400}
+  #end.win h2{color:#7cc77c;text-shadow:0 0 20px #1a4a1a}
+  #end.lose h2{color:#b11414;text-shadow:0 0 20px #4a0000}
+  #endlist{list-style:none;margin:18px 0;font-size:20px}
+  #chatbox{position:absolute;left:16px;bottom:56px;font-size:13px;color:#b8ae9c;text-shadow:0 1px 3px #000;max-width:40vw}
+
+  /* ---- v3 additions ---- */
+  #loc{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-size:17px;letter-spacing:.42em;text-transform:uppercase;color:#cfc6b2;text-shadow:0 0 10px #000,0 0 3px #000;padding:6px 22px;opacity:.0;white-space:nowrap}
+  #loc.show{animation:locIn 4.2s ease-out forwards}
+  #loc.sticky{opacity:.55;animation:none}
+  @keyframes locIn{0%{opacity:0;letter-spacing:.7em}12%{opacity:1;letter-spacing:.42em}70%{opacity:.95}100%{opacity:.5}}
+  #wp{position:absolute;inset:0;overflow:hidden}
+  .wp{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:12px;letter-spacing:.12em;text-shadow:0 0 6px #000,0 0 2px #000;white-space:nowrap;will-change:left,top}
+  .wp i{display:block;margin:0 auto 2px;width:12px;height:12px;transform:rotate(45deg);border:2px solid currentColor;background:rgba(0,0,0,.45);box-shadow:0 0 10px currentColor}
+  .wp.rev{color:#ff5050}.wp.rev i{animation:pulse 1s infinite;border-radius:50%;transform:none;width:16px;height:16px;background:rgba(120,0,0,.6)}
+  .wp.obj{color:#e8c26a}
+  .wp.mon{color:#ff8a6a}.wp.mon i{animation:pulse .55s infinite;border-radius:50%;transform:none;width:14px;height:14px;border-color:#ff6a3a;background:rgba(160,30,0,.55);box-shadow:0 0 14px #ff6a3a}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
+  #spec{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);text-align:center;font-size:15px;letter-spacing:.14em;text-shadow:0 0 8px #000;background:rgba(0,0,0,.45);padding:8px 18px;border:1px solid #3a1414}
+  #spec b{color:#e8c26a;font-weight:400}
+  #stam{border-radius:3px}#stam i{transition:background .2s}
+  #stage{border-radius:4px 0 0 4px}
+  #plr div{background:linear-gradient(90deg,rgba(0,0,0,.5),transparent);padding:2px 22px 2px 6px;border-left:2px solid #3a1414}
+  #settings{background:rgba(3,2,3,.94);justify-content:flex-start;overflow-y:auto;padding:28px 12px 40px;align-items:center}
+  #settings h2{font-weight:400;letter-spacing:.3em;color:#b11414;font-size:28px;margin-bottom:6px}
+  #setbody{width:min(640px,96vw);text-align:left}
+  .sg{margin-top:18px;border:1px solid #3a1414;background:rgba(14,8,8,.8);padding:10px 16px 14px}
+  .sg h3{font-weight:400;font-size:13px;letter-spacing:.35em;color:#8a8171;margin:4px 0 8px}
+  .sr{display:grid;grid-template-columns:1fr 150px 70px;gap:10px;align-items:center;padding:5px 0;font-size:15px;border-bottom:1px solid #1e1111}
+  .sr.t{grid-template-columns:1fr auto}
+  .sr output{text-align:right;color:#e8c26a;font-size:14px}
+  .sr input[type=range]{padding:0;margin:0;accent-color:#b11414;background:none;border:none}
+  .sr select{background:#0b0909;color:var(--bone);border:1px solid #442020;padding:5px;font:inherit}
+  .sr input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:#b11414}
+  .presets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .presets button{margin:0;font-size:14px;padding:9px 14px}
+  .presets button.on{background:#8e0f0f;box-shadow:0 0 14px #7a0f0f}
+  #settings.ro .sr{opacity:.8}
+  #setsum{margin-top:8px;font-size:13px;color:#a39a86;letter-spacing:.08em}
+  #charsel{margin:6px 0 12px;text-align:center}
+  #charprev{width:220px;height:260px;display:block;margin:4px auto;background:radial-gradient(ellipse at 50% 35%,#241212 0%,#0a0707 75%);border:1px solid #3a1414}
+  #charbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+  .swatch{width:34px;height:34px;padding:0;margin:0;border-radius:50%;border:2px solid #3a1414;background:var(--sw);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35);cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .swatch:hover{transform:scale(1.1)}
+  .swatch.on{border-color:#fff;box-shadow:0 0 0 2px #8e0f0f,0 0 14px #7a0f0f}
+  #charblurb{min-height:18px;letter-spacing:.2em;color:#a39a86}
+  #stage .s.side{color:#9dffa0;opacity:.85;font-size:13px;border-top:1px dashed #3a1414;margin-top:4px;padding-top:4px}
+  #stage .s.side.done{color:#6a9a6a;text-decoration:line-through;opacity:.55}
+  #revp{position:absolute;left:50%;top:60%;transform:translateX(-50%);width:300px;text-align:center;font-size:15px;letter-spacing:.2em;color:#7be88a;text-shadow:0 0 8px #000}
+  #revp div{margin-top:6px;height:8px;background:rgba(0,0,0,.65);border:1px solid #4a7a4a}
+  #revp i{display:block;height:100%;width:0;background:#7be88a;box-shadow:0 0 10px #3a9a4a}
+  #mini{position:absolute;right:16px;bottom:16px;border:1px solid #4a2a2a;box-shadow:0 0 18px #000;background:rgba(0,0,0,.5);opacity:.92}
+  #mini.big{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.97;border-color:#8a2a2a}
+</style>
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/GLTFLoader.js"></script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="scare"></canvas>
+<div id="hit"></div>
+
+<div id="hud" class="hidden">
+  <div id="cross"></div>
+  <div id="plr"></div>
+  <div id="stage"></div>
+  <div id="prompt"></div>
+  <div id="prog" class="hidden"><i></i></div>
+  <div id="toast"></div>
+  <div id="down" class="hidden">YOU ARE DOWN<small>Wait for a teammate to revive you...</small></div>
+  <div id="wp"></div>
+  <div id="spec" class="hidden"></div>
+  <div id="revp" class="hidden"><span></span><div><i></i></div></div>
+  <canvas id="mini" class="hidden"></canvas>
+  <div id="loc"></div>
+  <div id="fl">[F] FLASHLIGHT</div>
+  <div id="stam"><i></i></div>
+</div>
+
+<div id="lobby" class="overlay">
+  <h1>HOLLOW MANOR<small>CO-OP HORROR ESCAPE</small></h1>
+  <div class="panel" id="p-join">
+ <div id="charsel"><div class="tiny">CHOOSE YOUR COLOUR</div><canvas id="charprev" width="220" height="260"></canvas><div class="row" id="charbtns"></div><div class="tiny" id="charblurb"></div></div>
+    <input id="name" maxlength="14" placeholder="YOUR NAME" autocomplete="off">
+    <input id="room" maxlength="6" placeholder="ROOM CODE (blank = new room)" autocomplete="off" style="text-transform:uppercase">
+    <div class="row"><button id="btn-join">Enter the house</button></div>
+    <div class="tiny" id="err"></div>
+    <div class="keys"><b>WASD</b><span>move</span><b>SHIFT</b><span>sprint (noisy!)</span><b>C</b><span>crouch (quiet)</span>
+      <b>F</b><span>flashlight</span><b>HOLD E</b><span>interact / revive</span><b>MOUSE</b><span>look</span>
+      <b>M</b><span>minimap size / hide</span><b>SPACE</b><span>spectate (when down)</span><b>A / D</b><span>switch spectated player</span></div>
+  </div>
+  <div class="panel hidden" id="p-wait">
+    <div class="tiny">ROOM CODE — share it with friends</div>
+    <div id="roomcode">----</div>
+    <ul id="plist"></ul>
+    <div id="setsum"></div>
+    <div class="row"><button id="btn-settings">Game settings</button></div>
+    <div class="row"><button id="btn-start">Start the nightmare</button><button id="btn-copy">Copy invite link</button></div>
+    <div class="tiny" id="waitmsg"></div>
+  </div>
+</div>
+
+<div id="settings" class="overlay hidden">
+  <h2>GAME SETTINGS</h2><div class="tiny" id="setnote"></div>
+  <div id="setbody"></div>
+  <div class="row" style="margin-top:20px"><button id="btn-setdone">Done</button></div>
+</div>
+
+<div id="click" class="overlay hidden"><h2>CLICK TO ENTER</h2><div class="tiny" style="margin-top:14px;max-width:420px">Headphones on. Don't look away from the child. Stay quiet around the old woman. Don't wake what sleeps in the cellar. Something upstairs doesn't like the light.</div></div>
+<div id="end" class="overlay hidden"><h2 id="endt"></h2><ul id="endlist"></ul><div class="row"><button id="btn-again">Back to lobby</button></div></div>
+
+<script type="module" src="/game.js"></script>
+</body>
+</html>
